@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Wypłaty</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --bg2: #161922;
+    --bg3: #1e2230;
+    --bg4: #252a3a;
+    --border: #2a3045;
+    --border2: #374060;
+    --accent: #0ea5e9;
+    --accent2: #38bdf8;
+    --accent-dim: rgba(14,165,233,0.12);
+    --accent-dim2: rgba(14,165,233,0.06);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --yellow: #f59e0b;
+    --yellow-dim: rgba(245,158,11,0.12);
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .app-logo span { color: var(--text3); font-weight: 300; }
+  .header-sep { flex: 1; }
+  .header-tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--bg3);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .header-tab {
+    padding: 5px 14px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+  }
+  .header-tab:hover { color: var(--text2); background: var(--bg4); }
+  .header-tab.active { background: var(--accent); color: #fff; }
+
+  /* LAYOUT */
+  .app-body { display: flex; min-height: calc(100vh - 56px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 16px 8px;
+    font-family: var(--mono);
+  }
+  .month-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-left: 2px solid transparent;
+  }
+  .month-item:hover { background: var(--bg3); }
+  .month-item.active {
+    background: var(--accent-dim2);
+    border-left-color: var(--accent);
+  }
+  .month-item.has-data .month-dot {
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+  .month-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border2);
+    flex-shrink: 0;
+  }
+  .month-name {
+    font-size: 13px;
+    color: var(--text2);
+    flex: 1;
+  }
+  .month-item.active .month-name { color: var(--text); font-weight: 500; }
+  .month-net {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+  .month-item.active .month-net { color: var(--accent); }
+  .sidebar-year {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text3);
+    padding: 12px 16px 4px;
+    letter-spacing: 0.05em;
+  }
+  .sidebar-add-year {
+    margin: 8px 16px 0;
+    background: none;
+    border: 1px dashed var(--border2);
+    border-radius: 6px;
+    color: var(--text3);
+    font-size: 12px;
+    padding: 6px 10px;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--sans);
+    transition: all 0.15s;
+  }
+  .sidebar-add-year:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; padding: 28px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--text3);
+    margin-top: 3px;
+    font-family: var(--mono);
+  }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    font-family: var(--sans);
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* CARD */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+    font-family: var(--mono);
+  }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .form-hint {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    transition: border 0.15s;
+    outline: none;
+  }
+  .input:focus { border-color: var(--accent); background: var(--bg4); }
+  .input-suffix {
+    position: relative;
+  }
+  .input-suffix .input { padding-right: 36px; }
+  .input-suffix .suffix {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .toggle-group {
+    display: flex;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text3);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active { background: var(--accent-dim); color: var(--accent); }
+
+  /* SECTION DIVIDER */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+  .section-divider-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .section-divider-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* RESULT CARDS */
+  .result-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .result-card.accent {
+    background: var(--accent-dim);
+    border-color: rgba(14,165,233,0.25);
+  }
+  .result-card.green {
+    background: var(--green-dim);
+    border-color: rgba(34,197,94,0.25);
+  }
+  .result-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .result-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .result-card.accent .result-value { color: var(--accent2); }
+  .result-card.green .result-value { color: var(--green); }
+  .result-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  /* BREAKDOWN TABLE */
+  .breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .breakdown-row:hover { background: var(--bg3); }
+  .breakdown-row.total {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .breakdown-row.deduction .bd-val { color: var(--red); }
+  .breakdown-row.addition .bd-val { color: var(--green); }
+  .bd-label { color: var(--text2); }
+  .bd-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-left: 6px; }
+  .bd-val { font-family: var(--mono); font-weight: 500; color: var(--text); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-size: 16px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; }
+
+  /* ANALYTICS */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .stat-value { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--text); }
+  .stat-change { font-size: 11px; margin-top: 4px; font-family: var(--mono); }
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+
+  /* CHART */
+  .chart-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .chart-wrap { position: relative; height: 200px; margin-top: 16px; }
+  canvas { display: block; }
+
+  /* HISTORY TABLE */
+  .history-table { width: 100%; border-collapse: collapse; }
+  .history-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-family: var(--mono);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-table td {
+    padding: 11px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: var(--bg3); }
+  .td-mono { font-family: var(--mono); }
+  .td-green { color: var(--green) !important; font-family: var(--mono); font-weight: 600; }
+  .td-accent { color: var(--accent) !important; font-family: var(--mono); }
+  .td-red { color: var(--red) !important; font-family: var(--mono); }
+
+  /* SETTINGS */
+  .settings-section { margin-bottom: 28px; }
+  .settings-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  .badge-blue { background: var(--accent-dim); color: var(--accent2); }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-yellow { background: var(--yellow-dim); color: var(--yellow); }
+
+  /* TOOLTIP */
+  .info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    font-size: 9px;
+    color: var(--text3);
+    cursor: help;
+    margin-left: 4px;
+    font-family: var(--mono);
+    vertical-align: middle;
+    position: relative;
+  }
+  .info-icon:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 120%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 200;
+    font-family: var(--sans);
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  /* ALERTS */
+  .alert {
+    background: var(--yellow-dim);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--yellow);
+    margin-bottom: 16px;
+  }
+
+  /* SAVE BUTTON BAR */
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(transparent, var(--bg) 30%);
+    padding: 20px 0 0;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { width: 180px; }
+    .analytics-grid { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .app-body { flex-direction: column; }
+    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: row; overflow-x: auto; }
+    .main { padding: 16px; }
+    .analytics-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">Wypłata<span>.calc</span></div>
+  <div class="header-sep"></div>
+  <div class="header-tabs">
+    <button class="header-tab active" onclick="switchView('calculator')">Kalkulator</button>
+    <button class="header-tab" onclick="switchView('analytics')">Analityka</button>
+    <button class="header-tab" onclick="switchView('settings')">Ustawienia</button>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- CALCULATOR VIEW -->
+    <div id="view-calculator" class="view active">
+      <div class="page-header">
+        <div>
+          <div class="page-title" id="calc-title">Styczeń 2025</div>
+          <div class="page-subtitle" id="calc-subtitle">umowa o pracę · PPK · praca twórcza 50%</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge badge-blue" id="holiday-badge" style="display:none"></span>
+          <button class="btn btn-primary" onclick="saveMonth()">Zapisz miesiąc</button>
+        </div>
+      </div>
+
+      <!-- INPUT FORM -->
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">Wynagrodzenie podstawowe</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Stawka brutto <span class="info-icon" data-tip="Miesięczna stawka brutto z umowy">?</span></label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-base" placeholder="5000" oninput="recalc()">
+                <span class="suffix">zł</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Premia brutto <span class="info-icon" data-tip="Kwota brutto — wchodzi do podstawy opodatkowania">?</span></label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-bonus" placeholder="0" oninput="recalc()">
+                <span class="suffix">zł</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Przepracowane godziny <span class="info-icon" data-tip="Normalne godziny pracy (bez nadgodzin)">?</span></label>
+            <div class="form-row">
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-hours" placeholder="168" oninput="recalc()">
+                <span class="suffix">h</span>
+              </div>
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-norm-hours" placeholder="168" oninput="recalc()">
+                <span class="suffix">h norm</span>
+              </div>
+            </div>
+            <div class="form-hint">Faktyczne / normowane godziny w miesiącu</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Nadgodziny</div>
+          <div class="form-group">
+            <label class="form-label">Nadgodziny <span class="info-icon" data-tip="Wynagrodzenie za nadgodziny liczone od stawki godzinowej (brutto / godziny normowe)">?</span></label>
+            <div class="form-row">
+              <div>
+                <div class="input-suffix">
+                  <input class="input" type="number" id="in-ot-50" placeholder="0" oninput="recalc()">
+                  <span class="suffix">h</span>
+                </div>
+                <div class="form-hint">+50% (zwykłe)</div>
+              </div>
+              <div>
+                <div class="input-suffix">
+                  <input class="input" type="number" id="in-ot-100" placeholder="0" oninput="recalc()">
+                  <span class="suffix">h</span>
+                </div>
+                <div class="form-hint">+100% (nocne/święta)</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Premia za nadgodziny <span class="info-icon" data-tip="Kwota brutto za każde X godzin nadgodzin — wchodzi do podstawy opodatkowania">?</span></label>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="input-suffix" style="flex:1;">
+                <input class="input" type="number" id="in-ot-bonus-rate" placeholder="100" oninput="recalc()">
+                <span class="suffix">zł</span>
+              </div>
+              <div style="color:var(--text3);font-size:12px;font-family:var(--mono);white-space:nowrap;">co</div>
+              <div class="input-suffix" style="flex:1;">
+                <input class="input" type="number" id="in-ot-bonus-per" placeholder="10" oninput="recalc()">
+                <span class="suffix">h</span>
+              </div>
+            </div>
+            <div class="form-hint" id="ot-bonus-hint">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">Urlop</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Dni urlopowe <span class="info-icon" data-tip="Ekwiwalent urlopowy liczony wg stawki z poprzedniego miesiąca">?</span></label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-vacation" placeholder="0" oninput="recalc()">
+                <span class="suffix">dni</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Stawka urlopowa <span class="info-icon" data-tip="Automatycznie wyliczona z poprzedniego miesiąca (lub wpisz ręcznie)">?</span></label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="in-vacation-rate" placeholder="0.00" oninput="recalc()">
+                <span class="suffix">zł/h</span>
+              </div>
+              <div class="form-hint" id="vacation-rate-hint">—</div>
+            </div>
+          </div>
+          <div class="alert" id="vacation-alert" style="display:none;margin-top:4px;margin-bottom:0;">
+            ⚠️ Brak danych z poprzedniego miesiąca — wpisz stawkę ręcznie
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Odliczenia dodatkowe</div>
+          <div class="form-group">
+            <label class="form-label">PPK (pracownik) <span class="info-icon" data-tip="Domyślnie 2% brutto, możesz zmienić w ustawieniach">?</span></label>
+            <div class="toggle-group" style="margin-bottom:8px;">
+              <button class="toggle-btn active" id="ppk-on-btn" onclick="setPPK(true)">Włączone</button>
+              <button class="toggle-btn" id="ppk-off-btn" onclick="setPPK(false)">Wyłączone</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Inne potrącenia <span class="info-icon" data-tip="np. spłata pożyczki z zakładu pracy">?</span></label>
+            <div class="input-suffix">
+              <input class="input" type="number" id="in-deductions" placeholder="0" oninput="recalc()">
+              <span class="suffix">zł</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Inne dodatki</label>
+            <div class="input-suffix">
+              <input class="input" type="number" id="in-extras" placeholder="0" oninput="recalc()">
+              <span class="suffix">zł</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="section-divider">
+        <span class="section-divider-label">Wyliczenie netto</span>
+        <div class="section-divider-line"></div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px;" id="result-cards">
+        <div class="result-card">
+          <div class="result-label">Brutto łącznie</div>
+          <div class="result-value" id="res-gross">—</div>
+        </div>
+        <div class="result-card accent">
+          <div class="result-label">Netto do wypłaty</div>
+          <div class="result-value" id="res-net">—</div>
+        </div>
+        <div class="result-card" style="background:var(--yellow-dim);border-color:rgba(245,158,11,0.25);">
+          <div class="result-label">Praca twórcza</div>
+          <div class="result-value" id="res-creative" style="color:var(--yellow);">—</div>
+          <div class="result-sub" id="res-creative-sub">—</div>
+        </div>
+        <div class="result-card green">
+          <div class="result-label">Koszt pracodawcy</div>
+          <div class="result-value" id="res-employer">—</div>
+          <div class="result-sub" id="res-employer-sub">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Szczegółowe rozliczenie</div>
+        <div class="breakdown" id="breakdown"></div>
+      </div>
+
+      <div class="save-bar">
+        <button class="btn btn-ghost" onclick="clearForm()">Wyczyść</button>
+        <button class="btn btn-primary" onclick="saveMonth()">Zapisz miesiąc</button>
+      </div>
+    </div>
+
+    <!-- ANALYTICS VIEW -->
+    <div id="view-analytics" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Analityka roczna</div>
+          <div class="page-subtitle" id="analytics-year-label">2025</div>
+        </div>
+        <select class="input" id="analytics-year-select" style="width:120px;" onchange="renderAnalytics()"></select>
+      </div>
+
+      <div class="analytics-grid" id="analytics-stats" style="grid-template-columns:repeat(5,1fr);"></div>
+
+      <div class="chart-container">
+        <div class="card-title">Wynagrodzenie brutto vs netto</div>
+        <div class="chart-wrap">
+          <canvas id="chart-main"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Historia miesięczna</div>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Miesiąc</th>
+              <th>Brutto</th>
+              <th>Składki ZUS</th>
+              <th>Podatek PIT</th>
+              <th>Netto</th>
+              <th>Nadgodziny</th>
+              <th>PPK (prac.+praco.)</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div id="view-settings" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Ustawienia</div>
+          <div class="page-subtitle">parametry obliczeń podatkowych</div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-title">Składki ZUS i podatek</div>
+        <div class="card">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Ulga podatkowa / mies.</label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="set-tax-relief" value="300" oninput="saveSettings()">
+                <span class="suffix">zł</span>
+              </div>
+              <div class="form-hint">Kwota wolna: 300 zł/mies.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">PPK pracownik</label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="set-ppk-employee" value="2" oninput="saveSettings()">
+                <span class="suffix">%</span>
+              </div>
+              <div class="form-hint">Standardowo 2%</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">PPK pracodawca</label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="set-ppk-employer" value="1.5" oninput="saveSettings()">
+                <span class="suffix">%</span>
+              </div>
+              <div class="form-hint">Min. 1,5%</div>
+            </div>
+          </div>
+          <div class="section-divider"><span class="section-divider-label">Koszty uzysk.</span><div class="section-divider-line"></div></div>
+          <div class="form-group">
+            <label class="form-label">Koszty uzyskania przychodu <span class="info-icon" data-tip="Praca twórcza: do 50% KUP od części twórczej wynagrodzenia. Standardowe: 250 zł/mies.">?</span></label>
+            <div class="toggle-group" style="max-width:320px;">
+              <button class="toggle-btn active" id="kup-creative-btn" onclick="setKUP('creative')">Twórcze %</button>
+              <button class="toggle-btn" id="kup-std-btn" onclick="setKUP('standard')">Standardowe 250 zł</button>
+            </div>
+          </div>
+          <div class="form-group" id="kup-creative-pct-group">
+            <label class="form-label">Procent pracy twórczej <span class="info-icon" data-tip="Jaka część Twojego wynagrodzenia to praca twórcza? Np. 80% oznacza, że 80% brutto stanowi podstawę KUP 50%">?</span></label>
+            <div class="input-suffix" style="max-width:160px;">
+              <input class="input" type="number" id="set-creative-pct" value="54" min="1" max="100" oninput="saveSettings()">
+              <span class="suffix">%</span>
+            </div>
+            <div class="form-hint">KUP = <span id="kup-formula-hint">50% × 80% brutto = 40% brutto efektywnie</span></div>
+          </div>
+          <div class="section-divider"><span class="section-divider-label">Progi podatkowe</span><div class="section-divider-line"></div></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Próg I (do 120 000 zł)</label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="set-tax1" value="12" oninput="saveSettings()">
+                <span class="suffix">%</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Próg II (powyżej 120 000 zł)</label>
+              <div class="input-suffix">
+                <input class="input" type="number" id="set-tax2" value="32" oninput="saveSettings()">
+                <span class="suffix">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-title">Dane pracownika</div>
+        <div class="card">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Imię i nazwisko</label>
+              <input class="input" type="text" id="set-name" placeholder="Jan Kowalski" oninput="saveSettings()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Stanowisko</label>
+              <input class="input" type="text" id="set-position" value="Konstruktor" oninput="saveSettings()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Rok składek ZUS</label>
+              <input class="input" type="number" id="set-year" value="2025" oninput="saveSettings()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-title">Stawki składek ZUS (pracownik)</div>
+        <div class="card">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Emerytalna</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-em" value="9.76" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Rentowa</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-rent" value="1.5" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Chorobowa</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-choro" value="2.45" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+          </div>
+          <div class="form-hint" style="padding:0 0 4px;">Składka zdrowotna: 9% od podstawy (lic. po odjęciu ZUS prac.)</div>
+          <div class="section-divider"><span class="section-divider-label">ZUS pracodawca</span><div class="section-divider-line"></div></div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Emerytalna</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-em-er" value="9.76" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Rentowa</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-rent-er" value="6.5" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Wypadkowa</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-wyp" value="1.67" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">FP (Fundusz Pracy)</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-fp" value="2.45" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">FGŚP</label>
+              <div class="input-suffix"><input class="input" type="number" id="set-zus-fgsp" value="0.1" oninput="saveSettings()"><span class="suffix">%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-title">Zarządzanie danymi</div>
+        <div class="card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-ghost" onclick="exportData()">📤 Eksportuj JSON</button>
+          <label class="btn btn-ghost" style="cursor:pointer;">📥 Importuj JSON<input type="file" accept=".json" onchange="importData(event)" style="display:none;"></label>
+          <button class="btn btn-danger" onclick="clearAllData()">🗑 Wyczyść wszystkie dane</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ========== STATE ==========
+let state = {
+  settings: {
+    taxRelief: 300,
+    ppkEmployee: 2,
+    ppkEmployer: 1.5,
+    kupType: 'creative',
+    creativePct: 54,
+    tax1: 12,
+    tax2: 32,
+    name: '',
+    position: 'Konstruktor',
+    zusEmEmployee: 9.76,
+    zusRentEmployee: 1.5,
+    zusChoroEmployee: 2.45,
+    zusEmEmployer: 9.76,
+    zusRentEmployer: 6.5,
+    zusWyp: 1.67,
+    zusFP: 2.45,
+    zusFGSP: 0.1,
+  },
+  months: {} // key: "YYYY-MM"
+};
+
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth() + 1; // 1-based
+let ppkEnabled = true;
+let currentMonthKey = null;
+
+const MONTH_NAMES = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+
+// ========== INIT ==========
+function init() {
+  loadFromStorage();
+  currentMonthKey = `${currentYear}-${String(currentMonth).padStart(2,'0')}`;
+  renderSidebar();
+  loadMonthIntoForm(currentMonthKey);
+  applySettingsToUI();
+  recalc();
+}
+
+// ========== STORAGE ==========
+function loadFromStorage() {
+  const raw = localStorage.getItem('wyplata-app-v2');
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw);
+      if (saved.settings) state.settings = { ...state.settings, ...saved.settings };
+      if (saved.months) state.months = saved.months;
+    } catch(e) {}
+  }
+}
+
+function saveToStorage() {
+  localStorage.setItem('wyplata-app-v2', JSON.stringify(state));
+}
+
+// ========== SIDEBAR ==========
+function getAvailableYears() {
+  const years = new Set([currentYear]);
+  Object.keys(state.months).forEach(k => years.add(parseInt(k.split('-')[0])));
+  return Array.from(years).sort((a,b) => b-a);
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  const years = getAvailableYears();
+  let html = '';
+  years.forEach(yr => {
+    html += `<div class="sidebar-year">${yr}</div>`;
+    for (let m = 1; m <= 12; m++) {
+      const key = `${yr}-${String(m).padStart(2,'0')}`;
+      const hasData = !!state.months[key];
+      const isActive = key === currentMonthKey;
+      const net = hasData ? fmtShort(state.months[key].result?.net || 0) : '';
+      html += `<div class="month-item ${isActive?'active':''} ${hasData?'has-data':''}" onclick="selectMonth('${key}')">
+        <div class="month-dot"></div>
+        <div class="month-name">${MONTH_NAMES[m-1]}</div>
+        ${net ? `<div class="month-net">${net}</div>` : ''}
+      </div>`;
+    }
+  });
+  html += `<button class="sidebar-add-year" onclick="addYear()">+ Dodaj rok</button>`;
+  sb.innerHTML = html;
+}
+
+function addYear() {
+  const yr = parseInt(prompt('Podaj rok:'));
+  if (yr && yr > 2000 && yr < 2100) {
+    currentYear = yr;
+    renderSidebar();
+  }
+}
+
+function selectMonth(key) {
+  currentMonthKey = key;
+  renderSidebar();
+  loadMonthIntoForm(key);
+  recalc();
+  const [yr, mo] = key.split('-');
+  document.getElementById('calc-title').textContent = `${MONTH_NAMES[parseInt(mo)-1]} ${yr}`;
+}
+
+// ========== FORM LOAD/SAVE ==========
+function loadMonthIntoForm(key) {
+  const data = state.months[key] || {};
+  const inp = data.inputs || {};
+  const [yr, mo] = key.split('-');
+  document.getElementById('calc-title').textContent = `${MONTH_NAMES[parseInt(mo)-1]} ${yr}`;
+
+  setVal('in-base', inp.base || '');
+  setVal('in-bonus', inp.bonus || '');
+  setVal('in-hours', inp.hours || normHoursForMonth(parseInt(yr), parseInt(mo)));
+  setVal('in-norm-hours', inp.normHours || normHoursForMonth(parseInt(yr), parseInt(mo)));
+  setVal('in-ot-50', inp.ot50 || '');
+  setVal('in-ot-100', inp.ot100 || '');
+  setVal('in-ot-bonus-rate', inp.otBonusRate !== undefined ? inp.otBonusRate : 100);
+  setVal('in-ot-bonus-per', inp.otBonusPer !== undefined ? inp.otBonusPer : 10);
+  setVal('in-vacation', inp.vacation || '');
+  setVal('in-deductions', inp.deductions || '');
+  setVal('in-extras', inp.extras || '');
+
+  // Vacation rate from prev month
+  const prevKey = getPrevMonthKey(key);
+  const prevData = state.months[prevKey];
+  const autoRate = prevData ? (prevData.result?.vacationRate || 0) : 0;
+  if (inp.vacationRateManual) {
+    setVal('in-vacation-rate', inp.vacationRate || '');
+  } else {
+    setVal('in-vacation-rate', autoRate > 0 ? autoRate.toFixed(4) : '');
+  }
+  document.getElementById('vacation-rate-hint').textContent = autoRate > 0
+    ? `Auto z ${MONTH_NAMES[parseInt(prevKey.split('-')[1])-1]}: ${autoRate.toFixed(4)} zł/h`
+    : 'Brak danych z poprzedniego miesiąca';
+  document.getElementById('vacation-alert').style.display = (!autoRate && inp.vacation > 0) ? 'block' : 'none';
+
+  ppkEnabled = inp.ppkEnabled !== undefined ? inp.ppkEnabled : true;
+  updatePPKButtons();
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+function getInputs() {
+  return {
+    base: num('in-base'),
+    bonus: num('in-bonus'),
+    hours: num('in-hours'),
+    normHours: num('in-norm-hours'),
+    ot50: num('in-ot-50'),
+    ot100: num('in-ot-100'),
+    otBonusRate: num('in-ot-bonus-rate') || 100,
+    otBonusPer: num('in-ot-bonus-per') || 10,
+    vacation: num('in-vacation'),
+    vacationRate: num('in-vacation-rate'),
+    deductions: num('in-deductions'),
+    extras: num('in-extras'),
+    ppkEnabled,
+  };
+}
+
+function saveMonth() {
+  const inputs = getInputs();
+  const result = calculate(inputs);
+  state.months[currentMonthKey] = { inputs, result };
+  saveToStorage();
+  renderSidebar();
+  showToast('Miesiąc zapisany ✓');
+}
+
+function clearForm() {
+  ['in-base','in-bonus','in-ot-50','in-ot-100','in-ot-sat','in-ot-sun','in-vacation','in-vacation-rate','in-deductions','in-extras'].forEach(id => setVal(id,''));
+  recalc();
+}
+
+// ========== CALCULATIONS ==========
+function calculate(inp) {
+  const s = state.settings;
+
+  // Hourly rate for overtime
+  const normH = inp.normHours || 168;
+  const hourlyRate = inp.base > 0 ? inp.base / normH : 0;
+
+  // Overtime pay (brutto component)
+  const ot50Pay = inp.ot50 * hourlyRate * 1.5;
+  const ot100Pay = inp.ot100 * hourlyRate * 2;
+  const otTotalBrutto = ot50Pay + ot100Pay;
+
+  // Overtime BRUTTO bonus: 100 zł brutto per 10h (configurable)
+  const totalOtHours = inp.ot50 + inp.ot100;
+  const otBonusBrutto = inp.otBonusPer > 0 ? Math.floor(totalOtHours / inp.otBonusPer) * inp.otBonusRate : 0;
+
+  // Vacation pay (brutto)
+  const vacRate = inp.vacationRate > 0 ? inp.vacationRate : 0;
+  const vacPay = inp.vacation * 8 * vacRate;
+
+  // GROSS — premia brutto + premia za nadgodziny brutto wchodzą do podstawy opodatkowania
+  const gross = inp.base + otTotalBrutto + vacPay + inp.extras + inp.bonus + otBonusBrutto;
+
+  // PPK pracownik i pracodawca (od brutto)
+  const ppkEmployee = inp.ppkEnabled ? gross * s.ppkEmployee / 100 : 0;
+  const ppkEmployer = inp.ppkEnabled ? gross * s.ppkEmployer / 100 : 0;
+
+  // PPK pracodawcy to przychód pracownika — wliczane do podstawy ZUS i podatku
+  const grossWithPPKer = gross + ppkEmployer;
+
+  // ZUS pracownik — od podstawy z PPK pracodawcy
+  const zusEm = grossWithPPKer * s.zusEmEmployee / 100;
+  const zusRent = grossWithPPKer * s.zusRentEmployee / 100;
+  const zusChoro = grossWithPPKer * s.zusChoroEmployee / 100;
+  const zusEmployee = zusEm + zusRent + zusChoro;
+
+  // Podstawa zdrowotna = brutto+PPKer - ZUS pracownik
+  const healthBase = grossWithPPKer - zusEmployee;
+
+  // Składka zdrowotna
+  const healthContrib = healthBase * 0.09;
+  const healthDeductible = healthBase * 0.07625;
+
+  // KUP — praca twórcza z procentem (od podstawy zdrowotnej)
+  let kup, creativePart, creativeIncome;
+  if (s.kupType === 'creative') {
+    const pct = (s.creativePct || 54) / 100;
+    creativePart = healthBase * pct;
+    kup = creativePart * 0.5;
+    creativeIncome = creativePart;
+  } else {
+    kup = 250;
+    creativePart = 0;
+    creativeIncome = 0;
+  }
+
+  // Podstawa opodatkowania
+  const taxBase = Math.max(0, Math.round(healthBase - kup - s.taxRelief));
+
+  // Podatek
+  const threshold = 120000;
+  const monthly1 = threshold / 12;
+  let tax;
+  if (taxBase <= monthly1) {
+    tax = taxBase * (s.tax1 / 100);
+  } else {
+    tax = monthly1 * (s.tax1 / 100) + (taxBase - monthly1) * (s.tax2 / 100);
+  }
+  tax = Math.max(0, tax - healthDeductible);
+
+  // Net = brutto - składki pracownika - zdrowotna - PPK pracownik - podatek - potrącenia
+  // (PPK pracodawcy jest "wirtualnym" przychodem — nie trafia na konto, nie odejmujemy)
+  const net = gross - zusEmployee - healthContrib - ppkEmployee - tax - inp.deductions;
+
+  // Vacation rate for next month
+  const vacationRate = grossWithPPKer > 0 ? grossWithPPKer / normH : 0;
+
+  // Koszt pracodawcy
+  const zusEmEr = grossWithPPKer * s.zusEmEmployer / 100;
+  const zusRentEr = grossWithPPKer * s.zusRentEmployer / 100;
+  const zusWyp = grossWithPPKer * s.zusWyp / 100;
+  const zusFP = grossWithPPKer * s.zusFP / 100;
+  const zusFGSP = grossWithPPKer * s.zusFGSP / 100;
+  const zusEmployer = zusEmEr + zusRentEr + zusWyp + zusFP + zusFGSP;
+  const employerCost = gross + zusEmployer + ppkEmployer;
+
+  return {
+    gross, grossWithPPKer, net, grossBase: inp.base, bonusBrutto: inp.bonus,
+    otTotalBrutto, otBonusBrutto, vacPay,
+    zusEmployee, zusEm, zusRent, zusChoro,
+    healthBase, healthContrib, healthDeductible,
+    ppkEmployee, ppkEmployer,
+    kup, creativePart, creativeIncome, taxBase, tax,
+    zusEmployer, employerCost,
+    vacationRate,
+    hourlyRate,
+    totalOtHours,
+    inputs: inp,
+  };
+}
+
+function recalc() {
+  const inp = getInputs();
+
+  // Update overtime bonus hint
+  const totalOtH = inp.ot50 + inp.ot100;
+  const bonusCount = inp.otBonusPer > 0 ? Math.floor(totalOtH / inp.otBonusPer) : 0;
+  const bonusTotal = bonusCount * inp.otBonusRate;
+  document.getElementById('ot-bonus-hint').textContent = totalOtH > 0
+    ? `${totalOtH}h → ${bonusCount}× ${inp.otBonusRate} zł = ${bonusTotal} zł brutto`
+    : '— (wpisz nadgodziny)';
+
+  if (!inp.base) {
+    document.getElementById('res-gross').textContent = '—';
+    document.getElementById('res-net').textContent = '—';
+    document.getElementById('res-employer').textContent = '—';
+    document.getElementById('res-employer-sub').textContent = '—';
+    document.getElementById('res-creative').textContent = '—';
+    document.getElementById('res-creative-sub').textContent = '—';
+    document.getElementById('breakdown').innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0;">Wpisz stawkę brutto aby zobaczyć wyliczenia</div>';
+    return;
+  }
+  const r = calculate(inp);
+
+  document.getElementById('res-gross').textContent = fmt(r.grossWithPPKer);
+  document.getElementById('res-net').textContent = fmt(r.net);
+  document.getElementById('res-employer').textContent = fmt(r.employerCost);
+  document.getElementById('res-employer-sub').textContent = `ZUS praco.: ${fmt(r.zusEmployer)}`;
+
+  // Creative work display
+  if (state.settings.kupType === 'creative') {
+    const pct = state.settings.creativePct || 54;
+    document.getElementById('res-creative').textContent = fmt(r.creativeIncome);
+    document.getElementById('res-creative-sub').textContent = `${pct}% podstawy · KUP: ${fmt(r.kup)}`;
+    const hintEl = document.getElementById('kup-formula-hint');
+    if (hintEl) hintEl.textContent = `50% × ${pct}% podstawy zdrow. = ${(pct/2).toFixed(1)}% efektywnie`;
+  } else {
+    document.getElementById('res-creative').textContent = '250 zł';
+    document.getElementById('res-creative-sub').textContent = 'standardowe KUP';
+  }
+
+  // Breakdown
+  const rows = [
+    { label: 'Wynagrodzenie podstawowe', val: r.grossBase, type: 'neutral' },
+    r.bonusBrutto > 0 ? { label: 'Premia brutto', val: r.bonusBrutto, type: 'addition' } : null,
+    r.otTotalBrutto > 0 ? { label: 'Nadgodziny brutto', val: r.otTotalBrutto, type: 'addition', hint: `${inp.ot50}h×1.5 + ${inp.ot100}h×2.0` } : null,
+    r.otBonusBrutto > 0 ? { label: 'Premia za nadgodziny brutto', val: r.otBonusBrutto, type: 'addition', hint: `${r.totalOtHours}h ÷ ${inp.otBonusPer}h × ${inp.otBonusRate} zł` } : null,
+    r.vacPay > 0 ? { label: 'Urlop', val: r.vacPay, type: 'addition', hint: `${inp.vacation} dni × 8h × ${inp.vacationRate.toFixed(2)} zł/h` } : null,
+    inp.extras > 0 ? { label: 'Inne dodatki brutto', val: inp.extras, type: 'addition' } : null,
+    r.ppkEmployer > 0 ? { label: `+  PPK pracodawcy (${state.settings.ppkEmployer}%) jako przychód`, val: r.ppkEmployer, type: 'addition', hint: 'doliczane do podstawy ZUS i podatku' } : null,
+    { label: '= Podstawa ZUS i podatku', val: r.grossWithPPKer, type: 'total' },
+    { label: '−  Składka emerytalna (9,76%)', val: -r.zusEm, type: 'deduction' },
+    { label: '−  Składka rentowa (1,5%)', val: -r.zusRent, type: 'deduction' },
+    { label: '−  Składka chorobowa (2,45%)', val: -r.zusChoro, type: 'deduction' },
+    { label: '−  Składka zdrowotna (9%)', val: -r.healthContrib, type: 'deduction', hint: `odl. 7,625%: −${fmt(r.healthDeductible)}` },
+    r.ppkEmployee > 0 ? { label: `−  PPK pracownik (${state.settings.ppkEmployee}%)`, val: -r.ppkEmployee, type: 'deduction' } : null,
+    { label: `−  KUP (${state.settings.kupType==='creative'?`50%×${state.settings.creativePct}% twórcze`:'250 zł std.'})`, val: -r.kup, type: 'neutral', hint: 'odl. od podstawy' },
+    { label: `−  Podatek PIT (${state.settings.tax1}%)`, val: -r.tax, type: 'deduction', hint: `podstawa: ${fmt(r.taxBase)}` },
+    inp.deductions > 0 ? { label: '−  Inne potrącenia', val: -inp.deductions, type: 'deduction' } : null,
+    { label: '= Netto do wypłaty', val: r.net, type: 'total' },
+  ].filter(Boolean);
+
+  const klass = { 'deduction':'deduction', 'addition':'addition', 'neutral':'', 'total':'total' };
+  document.getElementById('breakdown').innerHTML = rows.map(row =>
+    `<div class="breakdown-row ${klass[row.type]}">
+      <span class="bd-label">${row.label}${row.hint ? `<span class="bd-hint">${row.hint}</span>` : ''}</span>
+      <span class="bd-val">${fmt(Math.abs(row.val))}</span>
+    </div>`
+  ).join('');
+}
+
+// ========== PPK & KUP TOGGLES ==========
+function setPPK(on) {
+  ppkEnabled = on;
+  updatePPKButtons();
+  recalc();
+}
+function updatePPKButtons() {
+  document.getElementById('ppk-on-btn').classList.toggle('active', ppkEnabled);
+  document.getElementById('ppk-off-btn').classList.toggle('active', !ppkEnabled);
+}
+function setKUP(type) {
+  state.settings.kupType = type;
+  document.getElementById('kup-creative-btn').classList.toggle('active', type==='creative');
+  document.getElementById('kup-std-btn').classList.toggle('active', type==='standard');
+  const grp = document.getElementById('kup-creative-pct-group');
+  if (grp) grp.style.display = type==='creative' ? 'block' : 'none';
+  saveSettings();
+  recalc();
+}
+
+// ========== SETTINGS ==========
+function applySettingsToUI() {
+  const s = state.settings;
+  setVal('set-tax-relief', s.taxRelief);
+  setVal('set-ppk-employee', s.ppkEmployee);
+  setVal('set-ppk-employer', s.ppkEmployer);
+  setVal('set-tax1', s.tax1);
+  setVal('set-tax2', s.tax2);
+  setVal('set-name', s.name);
+  setVal('set-position', s.position);
+  setVal('set-creative-pct', s.creativePct || 80);
+  setVal('set-zus-em', s.zusEmEmployee);
+  setVal('set-zus-rent', s.zusRentEmployee);
+  setVal('set-zus-choro', s.zusChoroEmployee);
+  setVal('set-zus-em-er', s.zusEmEmployer);
+  setVal('set-zus-rent-er', s.zusRentEmployer);
+  setVal('set-zus-wyp', s.zusWyp);
+  setVal('set-zus-fp', s.zusFP);
+  setVal('set-zus-fgsp', s.zusFGSP);
+  document.getElementById('kup-creative-btn').classList.toggle('active', s.kupType==='creative');
+  document.getElementById('kup-std-btn').classList.toggle('active', s.kupType==='standard');
+  const grp = document.getElementById('kup-creative-pct-group');
+  if (grp) grp.style.display = s.kupType==='creative' ? 'block' : 'none';
+}
+
+function saveSettings() {
+  state.settings = {
+    ...state.settings,
+    taxRelief: num('set-tax-relief') || 300,
+    ppkEmployee: num('set-ppk-employee') || 2,
+    ppkEmployer: num('set-ppk-employer') || 1.5,
+    tax1: num('set-tax1') || 12,
+    tax2: num('set-tax2') || 32,
+    name: document.getElementById('set-name').value,
+    position: document.getElementById('set-position').value || 'Konstruktor',
+    creativePct: num('set-creative-pct') || 80,
+    zusEmEmployee: num('set-zus-em') || 9.76,
+    zusRentEmployee: num('set-zus-rent') || 1.5,
+    zusChoroEmployee: num('set-zus-choro') || 2.45,
+    zusEmEmployer: num('set-zus-em-er') || 9.76,
+    zusRentEmployer: num('set-zus-rent-er') || 6.5,
+    zusWyp: num('set-zus-wyp') || 1.67,
+    zusFP: num('set-zus-fp') || 2.45,
+    zusFGSP: num('set-zus-fgsp') || 0.1,
+  };
+  saveToStorage();
+  recalc();
+}
+
+// ========== ANALYTICS ==========
+function renderAnalytics() {
+  const yearSel = document.getElementById('analytics-year-select');
+  const year = parseInt(yearSel.value) || currentYear;
+  document.getElementById('analytics-year-label').textContent = year;
+
+  // Fill year selector
+  const years = getAvailableYears();
+  if (yearSel.options.length === 0) {
+    years.forEach(y => {
+      const opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      yearSel.appendChild(opt);
+    });
+    yearSel.value = currentYear;
+  }
+
+  const monthsData = [];
+  for (let m = 1; m <= 12; m++) {
+    const key = `${year}-${String(m).padStart(2,'0')}`;
+    monthsData.push(state.months[key] || null);
+  }
+
+  const hasData = monthsData.some(Boolean);
+  const totals = monthsData.reduce((acc, d) => {
+    if (!d) return acc;
+    acc.gross += d.result?.gross || 0;
+    acc.net += d.result?.net || 0;
+    acc.tax += d.result?.tax || 0;
+    acc.zus += d.result?.zusEmployee || 0;
+    acc.ppkEmp += d.result?.ppkEmployee || 0;
+    acc.ppkEr += d.result?.ppkEmployer || 0;
+    return acc;
+  }, { gross: 0, net: 0, tax: 0, zus: 0, ppkEmp: 0, ppkEr: 0 });
+
+  const nets = monthsData.filter(Boolean).map(d => d.result?.net || 0);
+  const avgNet = nets.length ? nets.reduce((a,b)=>a+b,0)/nets.length : 0;
+
+  document.getElementById('analytics-stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Suma brutto</div>
+      <div class="stat-value">${fmtK(totals.gross)}</div>
+      <div class="stat-change">${hasData ? monthsData.filter(Boolean).length + ' miesięcy' : 'brak danych'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Suma netto</div>
+      <div class="stat-value">${fmtK(totals.net)}</div>
+      <div class="stat-change up">${totals.gross>0?(100-totals.net/totals.gross*100).toFixed(1)+'% potrąceń':''}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Średnia netto</div>
+      <div class="stat-value">${fmtK(avgNet)}</div>
+      <div class="stat-change">miesięcznie</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Suma podatku PIT</div>
+      <div class="stat-value">${fmtK(totals.tax)}</div>
+      <div class="stat-change down">ZUS: ${fmtK(totals.zus)}</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(14,165,233,0.25);background:var(--accent-dim2);">
+      <div class="stat-label" style="color:var(--accent);">PPK łącznie</div>
+      <div class="stat-value" style="color:var(--accent2);">${fmtK(totals.ppkEmp + totals.ppkEr)}</div>
+      <div class="stat-change" style="color:var(--text3);">Ty: ${fmtK(totals.ppkEmp)} · Praco.: ${fmtK(totals.ppkEr)}</div>
+    </div>
+  `;
+
+  // Chart
+  renderChart(monthsData);
+
+  // History table
+  const tbody = document.getElementById('history-tbody');
+  if (!hasData) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:24px;">Brak danych za ten rok</td></tr>';
+    return;
+  }
+  tbody.innerHTML = monthsData.map((d, i) => {
+    if (!d) return `<tr><td>${MONTH_NAMES[i]}</td><td colspan="6" style="color:var(--text3);">—</td></tr>`;
+    const r = d.result;
+    const otH = (d.inputs?.ot50||0)+(d.inputs?.ot100||0);
+    const ppkTotal = (r.ppkEmployee||0) + (r.ppkEmployer||0);
+    return `<tr>
+      <td>${MONTH_NAMES[i]}</td>
+      <td class="td-mono">${fmt(r.gross)}</td>
+      <td class="td-red">${fmt(r.zusEmployee)}</td>
+      <td class="td-red">${fmt(r.tax)}</td>
+      <td class="td-green">${fmt(r.net)}</td>
+      <td class="td-accent">${otH > 0 ? otH+'h' : '—'}</td>
+      <td class="td-accent">${ppkTotal > 0 ? fmt(ppkTotal) : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+let chartInstance = null;
+function renderChart(monthsData) {
+  const canvas = document.getElementById('chart-main');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = 200;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const W = canvas.width, H = canvas.height;
+  const pad = { top: 20, bottom: 30, left: 60, right: 20 };
+  const grossVals = monthsData.map(d => d?.result?.gross || 0);
+  const netVals = monthsData.map(d => d?.result?.net || 0);
+  const maxVal = Math.max(...grossVals, ...netVals, 1);
+  const innerW = W - pad.left - pad.right;
+  const innerH = H - pad.top - pad.bottom;
+  const barW = innerW / 12;
+
+  // Grid lines
+  ctx.strokeStyle = '#2a3045';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + innerH - (innerH * i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px JetBrains Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(fmtK(maxVal * i / 4), pad.left - 6, y + 3);
+  }
+
+  // Bars
+  monthsData.forEach((d, i) => {
+    const x = pad.left + i * barW;
+    const bw = barW * 0.7;
+    const bx = x + (barW - bw) / 2;
+
+    const gH = (grossVals[i] / maxVal) * innerH;
+    const nH = (netVals[i] / maxVal) * innerH;
+
+    if (grossVals[i] > 0) {
+      ctx.fillStyle = 'rgba(14,165,233,0.2)';
+      ctx.fillRect(bx, pad.top + innerH - gH, bw, gH);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(bx + bw * 0.1, pad.top + innerH - nH, bw * 0.8, nH);
+    }
+
+    // Month label
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(MONTH_NAMES[i].substring(0,3), x + barW/2, H - 8);
+  });
+
+  // Legend
+  ctx.fillStyle = 'rgba(14,165,233,0.2)';
+  ctx.fillRect(pad.left, 4, 12, 10);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Brutto', pad.left + 16, 13);
+  ctx.fillStyle = '#22c55e';
+  ctx.fillRect(pad.left + 70, 4, 12, 10);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Netto', pad.left + 86, 13);
+}
+
+// ========== VIEW SWITCH ==========
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.header-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelector(`.header-tab[onclick="switchView('${view}')"]`).classList.add('active');
+  if (view === 'analytics') {
+    const years = getAvailableYears();
+    const sel = document.getElementById('analytics-year-select');
+    sel.innerHTML = '';
+    years.forEach(y => {
+      const opt = document.createElement('option');
+      opt.value = y; opt.textContent = y; sel.appendChild(opt);
+    });
+    sel.value = currentYear;
+    renderAnalytics();
+  }
+}
+
+// ========== EXPORT/IMPORT ==========
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `wyplata-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.months) state.months = data.months;
+      if (data.settings) state.settings = { ...state.settings, ...data.settings };
+      saveToStorage();
+      renderSidebar();
+      applySettingsToUI();
+      recalc();
+      showToast('Dane zaimportowane ✓');
+    } catch(err) { alert('Błąd importu: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+function clearAllData() {
+  if (!confirm('Usunąć wszystkie zapisane dane? Tej operacji nie można cofnąć.')) return;
+  state.months = {};
+  saveToStorage();
+  renderSidebar();
+  showToast('Dane wyczyszczone');
+}
+
+// ========== HELPERS ==========
+function num(id) {
+  const v = parseFloat(document.getElementById(id)?.value || '0');
+  return isNaN(v) ? 0 : v;
+}
+function fmt(n) {
+  if (!n && n !== 0) return '—';
+  return new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN',minimumFractionDigits:2}).format(n);
+}
+function fmtShort(n) {
+  if (!n) return '';
+  return new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN',maximumFractionDigits:0}).format(n);
+}
+function fmtK(n) {
+  if (!n) return '0 zł';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'k zł';
+  return Math.round(n) + ' zł';
+}
+function getPrevMonthKey(key) {
+  const [yr, mo] = key.split('-').map(Number);
+  if (mo === 1) return `${yr-1}-12`;
+  return `${yr}-${String(mo-1).padStart(2,'0')}`;
+}
+function normHoursForMonth(year, month) {
+  // Rough estimate: working days * 8h
+  const d = new Date(year, month, 0).getDate();
+  const firstDay = new Date(year, month-1, 1).getDay();
+  let workDays = 0;
+  for (let i = 0; i < d; i++) {
+    const day = (firstDay + i) % 7;
+    if (day !== 0 && day !== 6) workDays++;
+  }
+  return workDays * 8;
+}
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#22c55e;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-family:Inter,sans-serif;font-weight:500;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.3);';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ========== START ==========
+init();
+</script>
+</body>
+</html>
